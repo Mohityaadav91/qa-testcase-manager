@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA Test Case Manager</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:linear-gradient(135deg,#eff6ff,#fdf4ff 48%,#ecfeff);color:#172554}
+  header{background:linear-gradient(110deg,#1d4ed8,#7c3aed 52%,#db2777);color:#fff;padding:42px 20px}header div,main{max-width:1120px;margin:auto}h1{margin:0;font-size:clamp(2rem,5vw,3.7rem)}header p{color:#dbeafe;max-width:760px;font-size:1.05rem}
+  main{padding:24px 18px 44px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:-52px 0 22px;position:relative}
+  .stat{background:#fff;border-radius:20px;padding:18px;box-shadow:0 16px 35px #312e8122;border-top:6px solid #3b82f6}.stat:nth-child(2){border-color:#22c55e}.stat:nth-child(3){border-color:#ef4444}.stat:nth-child(4){border-color:#f59e0b}.stat:nth-child(5){border-color:#a855f7}
+  .stat b{font-size:2rem;display:block}.panel{background:#ffffffdd;border:1px solid #dbeafe;border-radius:24px;padding:20px;box-shadow:0 18px 40px #312e8118;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}label{font-weight:800;font-size:.9rem}input,select,textarea{width:100%;margin-top:6px;padding:12px;border:1px solid #bfdbfe;border-radius:13px;background:white;font:inherit}textarea{min-height:82px;resize:vertical}
+  button{border:0;border-radius:999px;padding:11px 17px;font-weight:900;cursor:pointer;background:linear-gradient(90deg,#2563eb,#9333ea);color:#fff}.secondary{background:#e0e7ff;color:#3730a3}.danger{background:#fee2e2;color:#991b1b}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}@media(max-width:720px){.toolbar{grid-template-columns:1fr}}
+  .case{border:1px solid #e0e7ff;border-left:7px solid #94a3b8;border-radius:18px;padding:16px;margin-top:13px;background:#fff}.case.Passed{border-left-color:#22c55e}.case.Failed{border-left-color:#ef4444}.case.Blocked{border-left-color:#f59e0b}
+  .case h3{margin:4px 0}.meta{display:flex;gap:8px;flex-wrap:wrap}.badge{font-size:.78rem;font-weight:900;padding:5px 9px;border-radius:999px;background:#dbeafe}.badge.High,.badge.Critical{background:#fee2e2}.badge.Passed{background:#dcfce7}.badge.Failed{background:#fee2e2}.badge.Blocked{background:#fef3c7}
+  .case p{white-space:pre-wrap;color:#475569}.empty{text-align:center;color:#64748b;padding:28px}.error{color:#b91c1c;font-weight:800}
+</style>
+</head>
+<body>
+<header><div>
+  <h1>🧪 QA Test Case Manager</h1>
+  <p>Create, execute, filter, and export manual test cases — a practical mini tool built from real QA workflows: clear steps, expected results, priority, and execution status.</p>
+</div></header>
+<main>
+  <section class="stats" id="stats"></section>
+
+  <section class="panel">
+    <h2 id="formTitle">➕ Add a test case</h2>
+    <form id="caseForm">
+      <div class="grid">
+        <label>Title<input id="title" placeholder="Login with valid credentials" required></label>
+        <label>Module<input id="module" placeholder="Authentication" required></label>
+        <label>Priority<select id="priority"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></label>
+        <label>Status<select id="status"><option>Not Run</option><option>Passed</option><option>Failed</option><option>Blocked</option></select></label>
+        <label>Steps<textarea id="steps" placeholder="1. Open login page&#10;2. Enter valid details&#10;3. Tap Login"></textarea></label>
+        <label>Expected result<textarea id="expected" placeholder="User reaches the dashboard"></textarea></label>
+      </div>
+      <p class="error" id="error"></p>
+      <div class="actions"><button type="submit" id="saveBtn">Save test case</button><button type="button" class="secondary" id="cancelEdit" hidden>Cancel edit</button></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>📋 Test cases</h2>
+    <div class="toolbar">
+      <input id="search" placeholder="Search title, module, steps, expected result...">
+      <select id="statusFilter"><option>All</option><option>Not Run</option><option>Passed</option><option>Failed</option><option>Blocked</option></select>
+      <select id="priorityFilter"><option>All</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select>
+    </div>
+    <div class="actions"><button id="exportBtn">⬇ Export CSV</button><button class="secondary" id="sampleBtn">Restore sample data</button></div>
+    <div id="list"></div>
+  </section>
+</main>
+<script src="app-logic.js"></script>
+<script>
+  const { validateTestCase, filterTestCases, summarize, toCsv } = QaManagerLogic;
+  const sample = [
+    {id:"TC-001",title:"Login with valid credentials",module:"Authentication",priority:"Critical",status:"Passed",steps:"1. Open login page\n2. Enter valid email and password\n3. Tap Login",expected:"Dashboard opens with the user's name."},
+    {id:"TC-002",title:"Show error for wrong password",module:"Authentication",priority:"High",status:"Failed",steps:"1. Open login page\n2. Enter a wrong password\n3. Tap Login",expected:"A clear invalid-credentials error is shown."},
+    {id:"TC-003",title:"Search returns matching products",module:"Search",priority:"Medium",status:"Not Run",steps:"1. Open home page\n2. Search for 'watch'",expected:"Only relevant watch products are displayed."},
+    {id:"TC-004",title:"Checkout with an empty cart",module:"Checkout",priority:"High",status:"Blocked",steps:"1. Empty the cart\n2. Open checkout",expected:"Checkout is disabled with an empty-cart message."}
+  ];
+  let cases = JSON.parse(localStorage.getItem("qa-test-cases") || "null") || structuredClone(sample);
+  let editingId = null;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function save(){ localStorage.setItem("qa-test-cases", JSON.stringify(cases)); }
+  function render(){
+    const s = summarize(cases);
+    $("stats").innerHTML = [["Total",s.total],["✅ Passed",s.passed],["❌ Failed",s.failed],["⛔ Blocked",s.blocked],["📈 Pass rate",s.passRate+"%"]]
+      .map(([label,value])=>`<div class="stat"><span>${label}</span><b>${value}</b></div>`).join("");
+    const visible = filterTestCases(cases,{query:$("search").value,status:$("statusFilter").value,priority:$("priorityFilter").value});
+    $("list").innerHTML = visible.length ? visible.map(item=>`
+      <article class="case ${esc(item.status)}">
+        <div class="meta"><span class="badge">${esc(item.id)}</span><span class="badge">${esc(item.module)}</span><span class="badge ${esc(item.priority)}">${esc(item.priority)}</span><span class="badge ${esc(item.status)}">${esc(item.status)}</span></div>
+        <h3>${esc(item.title)}</h3>
+        <p><b>Steps:</b>\n${esc(item.steps || "—")}</p>
+        <p><b>Expected:</b> ${esc(item.expected || "—")}</p>
+        <div class="actions"><button class="secondary" onclick="editCase('${item.id}')">Edit</button><button class="danger" onclick="deleteCase('${item.id}')">Delete</button></div>
+      </article>`).join("") : `<div class="empty">No test cases match these filters.</div>`;
+  }
+  window.editCase = (id) => {
+    const item = cases.find(c=>c.id===id); if(!item) return;
+    editingId = id;
+    ["title","module","priority","status","steps","expected"].forEach(field=>$(field).value=item[field]||"");
+    $("formTitle").textContent = `✏️ Edit ${id}`; $("saveBtn").textContent = "Update test case"; $("cancelEdit").hidden = false;
+    window.scrollTo({top:0,behavior:"smooth"});
+  };
+  window.deleteCase = (id) => { if(confirm(`Delete ${id}?`)){ cases = cases.filter(c=>c.id!==id); save(); render(); } };
+  function resetForm(){ editingId=null; $("caseForm").reset(); $("priority").value="Medium"; $("status").value="Not Run"; $("formTitle").textContent="➕ Add a test case"; $("saveBtn").textContent="Save test case"; $("cancelEdit").hidden=true; $("error").textContent=""; }
+
+  $("caseForm").addEventListener("submit", (event)=>{
+    event.preventDefault();
+    const item = {title:$("title").value.trim(),module:$("module").value.trim(),priority:$("priority").value,status:$("status").value,steps:$("steps").value.trim(),expected:$("expected").value.trim()};
+    const errors = validateTestCase(item);
+    if(errors.length){ $("error").textContent = errors.join(" "); return; }
+    if(editingId){ cases = cases.map(c=>c.id===editingId?{...c,...item}:c); }
+    else { const next = cases.length ? Math.max(...cases.map(c=>Number(c.id.replace("TC-",""))||0))+1 : 1; cases.unshift({id:`TC-${String(next).padStart(3,"0")}`,...item}); }
+    save(); resetForm(); render();
+  });
+  $("cancelEdit").addEventListener("click",resetForm);
+  ["search","statusFilter","priorityFilter"].forEach(id=>$(id).addEventListener("input",render));
+  $("sampleBtn").addEventListener("click",()=>{cases=structuredClone(sample);save();render();});
+  $("exportBtn").addEventListener("click",()=>{
+    const blob = new Blob([toCsv(cases)],{type:"text/csv"});
+    const link = Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:"qa-test-cases.csv"});
+    link.click(); URL.revokeObjectURL(link.href);
+  });
+  render();
+</script>
+</body>
+</html>
