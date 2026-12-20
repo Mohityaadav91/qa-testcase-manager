@@ -4,6 +4,11 @@
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 
+[![Live demo](https://img.shields.io/badge/▶_Live_Demo-Open_Tool-22C55E?style=for-the-badge)](https://mohityaadav91.github.io/qa-testcase-manager/)
+[![QA portfolio](https://img.shields.io/badge/QA_Portfolio-Test_Plan_%26_Bug_Reports-7C3AED?style=for-the-badge)](https://github.com/Mohityaadav91/qa-testing-portfolio)
+
+![QA Test Case Manager preview](assets/preview.svg)
+
 I made this small tool from the kind of QA work I have actually done: writing test cases, marking them passed or failed, checking priority, and sharing a clean report.
 
 Instead of keeping everything in a plain sheet, this page lets you add a test case with its module, steps, expected result, priority, and current status. You can search and filter the list, see the pass rate at the top, and export everything to CSV when you need a report.
@@ -45,6 +50,7 @@ node test.js
 
 ```text
 index.html    Page, form, dashboard, and browser storage
+assets/       Preview image used in this README
 app-logic.js  Validation, filters, summary, and CSV logic
 test.js       Automated checks for the main logic
 ```

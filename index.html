@@ -45,9 +45,9 @@
   <section class="panel">
     <h2>📋 Test cases</h2>
     <div class="toolbar">
-      <input id="search" placeholder="Search title, module, steps, expected result...">
-      <select id="statusFilter"><option>All</option><option>Not Run</option><option>Passed</option><option>Failed</option><option>Blocked</option></select>
-      <select id="priorityFilter"><option>All</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select>
+      <input id="search" aria-label="Search test cases" placeholder="Search title, module, steps, expected result...">
+      <select id="statusFilter" aria-label="Filter by status"><option>All</option><option>Not Run</option><option>Passed</option><option>Failed</option><option>Blocked</option></select>
+      <select id="priorityFilter" aria-label="Filter by priority"><option>All</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select>
     </div>
     <div class="actions"><button id="exportBtn">⬇ Export CSV</button><button class="secondary" id="sampleBtn">Restore sample data</button></div>
     <div id="list"></div>
@@ -62,7 +62,16 @@
     {id:"TC-003",title:"Search returns matching products",module:"Search",priority:"Medium",status:"Not Run",steps:"1. Open home page\n2. Search for 'watch'",expected:"Only relevant watch products are displayed."},
     {id:"TC-004",title:"Checkout with an empty cart",module:"Checkout",priority:"High",status:"Blocked",steps:"1. Empty the cart\n2. Open checkout",expected:"Checkout is disabled with an empty-cart message."}
   ];
-  let cases = JSON.parse(localStorage.getItem("qa-test-cases") || "null") || structuredClone(sample);
+  // Saved data can be old or damaged, so never let one bad value blank the page.
+  function loadCases(){
+    try {
+      const saved = JSON.parse(localStorage.getItem("qa-test-cases") || "null");
+      return Array.isArray(saved) ? saved : structuredClone(sample);
+    } catch {
+      return structuredClone(sample);
+    }
+  }
+  let cases = loadCases();
   let editingId = null;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -88,6 +97,7 @@
     ["title","module","priority","status","steps","expected"].forEach(field=>$(field).value=item[field]||"");
     $("formTitle").textContent = `✏️ Edit ${id}`; $("saveBtn").textContent = "Update test case"; $("cancelEdit").hidden = false;
     window.scrollTo({top:0,behavior:"smooth"});
+    $("title").focus();
   };
   window.deleteCase = (id) => { if(confirm(`Delete ${id}?`)){ cases = cases.filter(c=>c.id!==id); save(); render(); } };
   function resetForm(){ editingId=null; $("caseForm").reset(); $("priority").value="Medium"; $("status").value="Not Run"; $("formTitle").textContent="➕ Add a test case"; $("saveBtn").textContent="Save test case"; $("cancelEdit").hidden=true; $("error").textContent=""; }
@@ -103,7 +113,10 @@
   });
   $("cancelEdit").addEventListener("click",resetForm);
   ["search","statusFilter","priorityFilter"].forEach(id=>$(id).addEventListener("input",render));
-  $("sampleBtn").addEventListener("click",()=>{cases=structuredClone(sample);save();render();});
+  $("sampleBtn").addEventListener("click",()=>{
+    if(!confirm("Restore sample data? Your current test cases will be replaced.")) return;
+    cases=structuredClone(sample); save(); render();
+  });
   $("exportBtn").addEventListener("click",()=>{
     const blob = new Blob([toCsv(cases)],{type:"text/csv"});
     const link = Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:"qa-test-cases.csv"});
